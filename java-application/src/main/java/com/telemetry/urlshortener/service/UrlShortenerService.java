@@ -3,6 +3,8 @@ package com.telemetry.urlshortener.service;
 import com.telemetry.urlshortener.model.UrlMapping;
 import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.MeterRegistry;
+import io.prometheus.client.Gauge;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
@@ -23,12 +25,20 @@ public class UrlShortenerService {
     private final Random random = new Random();
 
     private final Counter dummyCounter;
+    private final Counter urlsCreatedCounter;
 
     public UrlShortenerService(MeterRegistry meterRegistry) {
         logger.info("UrlShortenerService initialized with in-memory storage");
         this.dummyCounter = Counter.builder("dummyCounter")
                 .description("dummy description")
                 .register(meterRegistry);
+        this.urlsCreatedCounter = Counter.builder("URLs Created Counter").description("Count of URLs created")
+                .register(meterRegistry);
+
+        meterRegistry.gauge(
+                "url_shortener_urls_stored",
+                urlStorage,
+                Map::size);
     }
 
     private void simulateLatency() {
@@ -59,7 +69,7 @@ public class UrlShortenerService {
 
         UrlMapping mapping = new UrlMapping(shortCode, originalUrl);
         urlStorage.put(shortCode, mapping);
-
+        urlsCreatedCounter.increment();
         logger.info("URL shortened - Code: {}, Original URL: {}", shortCode, originalUrl);
         return mapping;
     }
@@ -75,6 +85,7 @@ public class UrlShortenerService {
         } else {
             logger.warn("Short code not found: {}", shortCode);
         }
+        dummyCounter.increment();
         return Optional.ofNullable(mapping);
     }
 

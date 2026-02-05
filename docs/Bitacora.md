@@ -15,24 +15,28 @@
 ## Etapa 1: Preparación del Ambiente
 
 ### 1.1. Información de la instancia EC2
-
+Todo bastante claro, es una guía clara sobre como levantar una instancia sin entrar en detalle de roles IAM, tipos de imágenes, ni grupos de seguridad
 ### 1.2. Verificación del despliegue
-
+Tuve ciertos problemas con errores tontos, creo es importante los estudiantes si no están preparados a nivel técnico ejecuten los comandos uno por uno, para identificar errores.
 **¿La aplicación se desplegó correctamente?** 
 
-- [ ] Sí
+- [X] Sí
 - [ ] No
 
 **Captura de pantalla de la aplicación funcionando:**
-
-> _[Inserta aquí la imagen de la aplicación corriendo en /api/]_
+> _![alt text](image.png)_
+> _[Link Servicio](http://ec2-98-93-49-125.compute-1.amazonaws.com/api/)_
 
 ### 1.3. Observaciones y problemas encontrados
 
 ```
+Error de ejecuciones tontos de permisos, archivos mal dirigidos, copia desde s3 a instancia
+la solución fue agregar el --recursive al final del comando para que tome los objetos dentro del s3 y no la carpeta
 
+sh-5.2$ sudo mkdir -p /usr/telemetry_lab && cd /usr/telemetry_lab && sudo aws s3 cp s3://eci-source-code-bucket-mr/juan.garcia-ga-code/ .
+download failed: s3://eci-source-code-bucket-mr/juan.garcia-ga-code/ to ./ [Errno 20] Not a directory: '/usr/telemetry_lab/.bcA2Fc9c' -> '/usr/telemetry_lab/'
 
-
+ sudo mkdir -p /usr/telemetry_lab && cd /usr/telemetry_lab && sudo aws s3 cp s3://eci-source-code-bucket-mr/juan.garcia-ga-code/ . --recursive
 ```
 
 ---
@@ -43,10 +47,10 @@
 
 **Endpoints probados:**
 
-- [ ] `GET /api/`
-- [ ] `POST /api/shorten`
-- [ ] `GET /api/{shortCode}`
-- [ ] `GET /api/urls`
+- [X] `GET /api/`
+- [X] `POST /api/shorten`
+- [X] `GET /api/{shortCode}`
+- [X] `GET /api/urls`
 
 
 ### 2.0.2. Análisis de dos métricas relevantes
@@ -55,18 +59,18 @@
 
 **Nombre de la métrica:**  
 ```
-
+jvm_gc_memory_promoted_bytes_total
 ```
 
 **Tipo de métrica:** 
-- [ ] Counter
+- [X] Counter
 - [ ] Gauge 
 - [ ] Histogram 
 - [ ] Summary
 
 **Descripción de qué información aporta:**
 ```
-
+Describe la memoria recolectada por el Garbaje Collector lo cual ayuda a saber cuánta memoria se libera entre las peticiones
 
 
 ```
@@ -74,21 +78,21 @@
 **Relación con otras métricas (si aplica):**
 ```
 Ejemplo: Un aumento en peticiones HTTP podría influir en el uso de CPU
-
+Un aumento en peticiones puede cargar el garbage collector y un consumo alto del CPU puede evitar que el GC funcione correctamente y se bloquee
 
 ```
 
 **¿En que escenarios puede ayudar esta métrica?**
 ```
 
-
+Si se identifican errores de memoria, de heap_size y relacionados a máximos de ejecución que no se esperaban en la aplicación
 
 ```
 
 **¿Qué etiquetas (labels) se utilizan para agrupar los datos?**
 ```
 Ejemplo: uri, method, status, instance, job, etc.
-
+# TYPE
 
 
 ```
@@ -99,32 +103,32 @@ Ejemplo: uri, method, status, instance, job, etc.
 
 **Nombre de la métrica:**  
 ```
-
+process_cpu_usage 
 ```
 
 **Tipo de métrica:** 
 - [ ] Counter
-- [ ] Gauge 
+- [X] Gauge 
 - [ ] Histogram 
 - [ ] Summary
 
 **Descripción de qué información aporta:**
 ```
 
-
+Uso reciente del CPU
 
 ```
 
 **Relación con otras métricas (si aplica):**
 ```
-Ejemplo: Un aumento en peticiones HTTP podría influir en el uso de CPU
+Un aumento en peticiones HTTP podría influir en el uso de CPU
 
 
 ```
 
 **¿En que escenarios puede ayudar esta métrica?**
 ```
-
+Si hay picos en el consumo de CPU, un alto flujo de peticiones y la aplicación deja de responder de manera correcta
 
 
 ```
@@ -133,7 +137,7 @@ Ejemplo: Un aumento en peticiones HTTP podría influir en el uso de CPU
 ```
 Ejemplo: uri, method, status, instance, job, etc.
 
-
+# TYPE
 
 ```
 
@@ -161,17 +165,17 @@ Ejemplo: uri, method, status, instance, job, etc.
 
 **Título del panel:**
 ```
-
+Tasa de http_server_requests_seconds_sum
 ```
 
 **Consulta (PromQL o LogQL):**
 ```
-Consejo: Si usaste la interfaz de Grafana para crear el panel, puedes copiar la consulta que se muestra en la caja de texto de la seccion Code.
+sum by (uri) (rate(http_server_requests_seconds_sum[1m]))
 
 ```
 
 **Tipo de visualización:** 
-- [ ] Time series
+- [X] Time series
 - [ ] Gauge
 - [ ] Bar chart
 - [ ] Stat
@@ -180,19 +184,19 @@ Consejo: Si usaste la interfaz de Grafana para crear el panel, puedes copiar la 
 
 **Ajustes aplicados (colores, unidades, etc.):**
 ```
-
+Ninguno
 
 ```
 
 **Captura de pantalla:**
 
-> _[Inserta aquí la imagen del panel]_
+> _![alt text](image-1.png)_
 
 **Análisis (2-3 frases):**
 ```
 ¿Qué conclusiones o patrones observas?
 
-
+Es necesario revisar a más detalle cada log para saber cada cuánto pasa el recoelctor d basura
 
 ```
 
@@ -203,24 +207,28 @@ Consejo: Si usaste la interfaz de Grafana para crear el panel, puedes copiar la 
 **Propósito:**
 ```
 ¿Qué quieres analizar o mostrar? Menciona qué métrica(s) vas a mostrar
+Quise agregar el urlsCreatedCounter como counter y un url_shortener_urls_stored como Gauge, ninguno está apareciendo, pero parece ser tema de que el ambiente no volvió a subirse correctamente
 
 
 ```
 
 **Título del panel:**
 ```
-
+era Contador de Urls Creadas
 ```
 
 **Consulta (PromQL o LogQL):**
 ```
 Consejo: Si usaste la interfaz de Grafana para crear el panel, puedes copiar la consulta que se muestra en la caja de texto de la seccion Code.
+Era dummyCounter
+sum by (uri) (rate(url_shortener_urls_stored[1m]))
+![alt text](image-2.png)
 
 ```
 
 **Tipo de visualización:** 
-- [ ] Time series
-- [ ] Gauge
+- [X] Time series
+- [X] Gauge
 - [ ] Bar chart
 - [ ] Stat
 - [ ] Logs
@@ -228,12 +236,12 @@ Consejo: Si usaste la interfaz de Grafana para crear el panel, puedes copiar la 
 
 **Ajustes aplicados (colores, unidades, etc.):**
 ```
-
+Ninguno
 
 ```
 
 **Captura de pantalla:**
-
+> _![alt text](image-3.png)_
 > _[Inserta aquí la imagen del panel]_
 
 **Análisis (2-3 frases):**
@@ -439,7 +447,7 @@ Ejemplo: Mejorar validaciones, ajustar lógica interna, refactorizar, etc.
 **¿Qué agregarías o mejorarías en tu dashboard?**
 ```
 
-
+![alt text](image-4.png)
 
 
 ```
